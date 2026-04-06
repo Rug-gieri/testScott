@@ -1,16 +1,44 @@
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
 
 :root {
+  /* Default Branding Colors (Shared) */
+  --primary-blue: #5882ff;
+  --radius-lg: 16px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+
+  /* Default Theme (Dark) */
   --background: #000000;
   --foreground: #ffffff;
   --sidebar-bg: #111111;
   --input-bg: #1a1a1a;
-  --primary-blue: #5882ff;
   --text-muted: #888888;
   --border-color: #222222;
-  --radius-lg: 16px;
-  --radius-md: 12px;
-  --radius-sm: 8px;
+  --shadow-color: rgba(0, 0, 0, 0.4);
+  --form-input-bg: #151515;
+  --form-input-focus: #1a1a1a;
+  --card-text-secondary: #aaa;
+  --btn-hover-bg: rgba(255, 255, 255, 0.05);
+  --secondary-btn-border: #333;
+  --secondary-btn-hover-border: #555;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --background: #f7f9fc;
+    --foreground: #111827;
+    --sidebar-bg: #ffffff;
+    --input-bg: #ffffff;
+    --text-muted: #6b7280;
+    --border-color: #e5e7eb;
+    --shadow-color: rgba(0, 0, 0, 0.08);
+    --form-input-bg: #f3f4f6;
+    --form-input-focus: #e5e7eb;
+    --card-text-secondary: #4b5563;
+    --btn-hover-bg: rgba(0, 0, 0, 0.02);
+    --secondary-btn-border: #d1d5db;
+    --secondary-btn-hover-border: #9ca3af;
+  }
 }
 
 * {
@@ -48,7 +76,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #333;
+  background: var(--secondary-btn-hover-border);
 }
 
 /* Layout Container */
@@ -100,7 +128,7 @@ body {
 }
 
 .nav-item:hover {
-  background-color: rgba(255, 255, 255, 0.05);
+  background-color: var(--btn-hover-bg);
 }
 
 .nav-item span {
@@ -187,7 +215,7 @@ body {
   font-size: 1.75rem;
   font-weight: 500;
   text-align: center;
-  color: white;
+  color: var(--foreground);
   margin-bottom: 0.5rem;
   animation: fadeInUp 0.8s ease-out forwards;
 }
@@ -218,7 +246,7 @@ body {
 .chat-input-box textarea {
   background: transparent;
   border: none;
-  color: white;
+  color: var(--foreground);
   resize: none;
   font-size: 1rem;
   font-family: inherit;
@@ -228,7 +256,7 @@ body {
 }
 
 .chat-input-box textarea::placeholder {
-  color: #666;
+  color: var(--text-muted);
 }
 
 .chat-send-area {
@@ -242,7 +270,7 @@ body {
 }
 
 .model-info {
-  color: #666;
+  color: var(--text-muted);
   font-size: 0.75rem;
   font-family: monospace;
 }
@@ -250,7 +278,7 @@ body {
 .send-btn {
   background: transparent;
   border: none;
-  color: white;
+  color: var(--foreground);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -279,7 +307,7 @@ body {
   cursor: pointer;
   transition: filter 0.2s, transform 0.2s;
   border: none;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 6px var(--shadow-color);
 }
 
 .action-chip:hover {
@@ -291,7 +319,7 @@ body {
 .page-footer-text {
   text-align: center;
   padding: 1rem;
-  color: #666;
+  color: var(--text-muted);
   font-size: 0.75rem;
   position: absolute;
   bottom: 0px;
@@ -366,7 +394,7 @@ body {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+  box-shadow: 0 20px 40px var(--shadow-color);
 }
 
 .auth-title {
@@ -385,7 +413,7 @@ body {
 }
 
 .form-group label {
-  color: white;
+  color: var(--foreground);
   font-size: 0.95rem;
   font-weight: 400;
   text-align: center;
@@ -393,11 +421,11 @@ body {
 }
 
 .form-input {
-  background-color: #151515;
+  background-color: var(--form-input-bg);
   border: none;
   border-radius: 99px;
   padding: 1rem 1.5rem;
-  color: white;
+  color: var(--foreground);
   font-size: 1rem;
   outline: none;
   transition: background 0.2s;
@@ -405,15 +433,15 @@ body {
 }
 
 .form-input::placeholder {
-  color: #444;
+  color: var(--text-muted);
 }
 
 .form-input:focus {
-  background-color: #1a1a1a;
+  background-color: var(--form-input-focus);
 }
 
 .forgot-password {
-  color: #666;
+  color: var(--text-muted);
   text-decoration: underline;
   font-size: 0.85rem;
   margin-top: 1rem;
@@ -463,8 +491,8 @@ body {
 
 .secondary-btn {
   background-color: transparent;
-  color: #888;
-  border: 1px solid #333;
+  color: var(--text-muted);
+  border: 1px solid var(--secondary-btn-border);
   padding: 0.75rem 2rem;
   border-radius: 99px;
   font-size: 0.9rem;
