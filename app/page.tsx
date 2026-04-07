@@ -24,9 +24,24 @@ export default function Home() {
   const [currentView, setCurrentView] = useState<ViewState>('splash');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [inputValue, setInputValue] = useState('');
-  
+
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [formErrors, setFormErrors] = useState<{ email?: string; password?: string }>({});
+
+  // Chat state
+  const [messages, setMessages] = useState<Array<{ role: 'user' | 'assistant', content: string }>>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const chatEndRef = React.useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  React.useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
 
   const toggleSidebar = () => {
     setIsSidebarCollapsed(!isSidebarCollapsed);
@@ -106,6 +121,87 @@ export default function Home() {
     }
   };
 
+  const MIN_LOADING_MS = 2500; // Minimum time the typing indicator is shown
+
+  const handleSendMessage = async (text: string) => {
+    if (!text.trim() || isLoading) return;
+
+    const userMessage = { role: 'user' as const, content: text };
+    const updatedMessages = [...messages, userMessage];
+    setInputValue('');
+    setIsSending(true); // Trigger 'sending' animation on user bubble
+
+    // Small delay so the 'sending' animation is visible before messages updates
+    await new Promise(r => setTimeout(r, 300));
+    setMessages(updatedMessages);
+    setIsSending(false);
+    setIsLoading(true); // Show typing indicator
+
+    const loadingStartTime = Date.now();
+
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: updatedMessages }),
+      });
+
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error || 'Falha ao enviar mensagem');
+      }
+
+      const reader = response.body?.getReader();
+      const textDecoder = new TextDecoder();
+      let assistantContent = '';
+      let allChunks = '';
+
+      // Read all stream chunks
+      while (reader) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        allChunks += textDecoder.decode(value);
+      }
+
+      // Guarantee that the typing indicator shows for at least MIN_LOADING_MS
+      const elapsed = Date.now() - loadingStartTime;
+      if (elapsed < MIN_LOADING_MS) {
+        await new Promise(r => setTimeout(r, MIN_LOADING_MS - elapsed));
+      }
+
+      setIsLoading(false);
+      assistantContent = allChunks;
+
+      // Simulate character-by-character streaming for visual effect
+      setMessages(prev => [...prev, { role: 'assistant', content: '' }]);
+      setIsStreaming(true);
+      const words = assistantContent.split(' ');
+      let displayed = '';
+      for (const word of words) {
+        displayed += (displayed ? ' ' : '') + word;
+        setMessages(prev => {
+          const newMsgs = [...prev];
+          newMsgs[newMsgs.length - 1].content = displayed;
+          return newMsgs;
+        });
+        await new Promise(r => setTimeout(r, 25));
+      }
+      setIsStreaming(false);
+    } catch (error) {
+      const elapsed = Date.now() - loadingStartTime;
+      if (elapsed < MIN_LOADING_MS) {
+        await new Promise(r => setTimeout(r, MIN_LOADING_MS - elapsed));
+      }
+      setIsLoading(false);
+      console.error('Chat error:', error);
+      setMessages(prev => [...prev, { role: 'assistant', content: 'Desculpe, ocorreu um erro ao processar sua solicitação.' }]);
+    }
+  };
+
+  const handleActionClick = (action: string) => {
+    handleSendMessage(action);
+  };
+
   const handleLoginFormChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setLoginForm(prev => ({ ...prev, [name]: value }));
@@ -130,7 +226,7 @@ export default function Home() {
         </header>
 
         <form className="auth-card" onSubmit={handleLogin}>
-          <h2 className="auth-title">Acesso ChatBot Rag</h2>
+          <h2 className="auth-title">Acesso ChatBot</h2>
 
           <div className="form-group">
             <label>Login</label>
@@ -163,7 +259,7 @@ export default function Home() {
           <button type="submit" className="back-btn">
             Entrar
           </button>
-          
+
           <button type="button" className="secondary-btn" onClick={showHomeScreen}>
             Voltar para a tela inicial
           </button>
@@ -257,12 +353,13 @@ export default function Home() {
           <div className="header-left">
             {/* Note: I'm keeping the original header logo here but you could use scott_complet too */}
             <div style={{ position: 'relative', width: 60, height: 60 }}>
-              <Image
-                src="/scott.svg"
-                alt="Scott Logo"
-                fill
-                style={{ objectFit: 'contain' }}
-              />
+              <a href="https://semec.portovelho.ro.gov.br/" target="_blank" rel="noopener noreferrer">
+                <Image
+                  src="/scott.svg"
+                  alt="Scott Logo"
+                  fill
+                  style={{ objectFit: 'contain' }}
+                /></a>
             </div>
             <h1 className="logo-text">IAssistente SEMEC</h1>
           </div>
@@ -274,32 +371,85 @@ export default function Home() {
 
         {/* Chat Area */}
         <div className="chat-container">
-          <div className="chat-input-wrapper">
-            <h2 className="chat-greeting">
-              {getGreeting()}, no que o Scott pode te ajudar hoje?
-            </h2>
-            <div className="chat-input-box">
-              <textarea
-                placeholder="Qual sua dúvida sobre a SEMEC?"
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-              />
-              <div className="chat-send-area">
-                <span className="model-info">modelo default 1.0</span>
-                <button className="send-btn" onClick={showDevScreen}>
+          <div className="chat-content-scroll">
+            {messages.length === 0 ? (
+              <div className="chat-input-wrapper initial-state">
+                <h2 className="chat-greeting">
+                  {getGreeting()}, no que o Scot pode te ajudar hoje?
+                </h2>
+                <div className="chat-input-box">
+                  <textarea
+                    placeholder="Qual sua dúvida sobre a SEMEC?"
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        handleSendMessage(inputValue);
+                      }
+                    }}
+                  />
+                  <div className="chat-send-area">
+                    <span className="model-info">modelo default 1.0</span>
+                    <button className="send-btn" onClick={() => handleSendMessage(inputValue)}>
+                      <Send size={18} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="suggested-actions">
+                  {suggestedActions.map((action, index) => (
+                    <button key={index} className="action-chip" onClick={() => handleActionClick(action)}>
+                      {action}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="messages-list">
+                {messages.map((msg, index) => {
+                  const isLastAssistant = isStreaming && index === messages.length - 1 && msg.role === 'assistant';
+                  return (
+                    <div key={index} className={`message-wrapper ${msg.role}`}>
+                      <div className={`message-bubble${isLastAssistant ? ' streaming' : ''}`}>
+                        {msg.content}
+                      </div>
+                    </div>
+                  );
+                })}
+                {isLoading && (
+                  <div className="message-wrapper assistant">
+                    <div className="message-bubble typing">
+                      <span></span><span></span><span></span>
+                    </div>
+                  </div>
+                )}
+                <div ref={chatEndRef} />
+              </div>
+            )}
+          </div>
+
+          {messages.length > 0 && (
+            <div className="chat-input-wrapper follow-up">
+              <div className="chat-input-box compact">
+                <textarea
+                  placeholder="Pergunte algo mais..."
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSendMessage(inputValue);
+                    }
+                  }}
+                  rows={1}
+                />
+                <button className="send-btn" onClick={() => handleSendMessage(inputValue)}>
                   <Send size={18} />
                 </button>
               </div>
             </div>
-
-            <div className="suggested-actions">
-              {suggestedActions.map((action, index) => (
-                <button key={index} className="action-chip" onClick={showDevScreen}>
-                  {action}
-                </button>
-              ))}
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -307,16 +457,6 @@ export default function Home() {
           Developed by <a href="https://semec.portovelho.ro.gov.br/" target="_blank" rel="noopener noreferrer"><strong>SEMEC</strong></a>
         </div>
 
-        <div className="footer-logo">
-          <div style={{ position: 'relative', width: 40, height: 40 }}>
-            <Image
-              src="/footer-icon.png"
-              alt="Icon"
-              fill
-              style={{ objectFit: 'contain' }}
-            />
-          </div>
-        </div>
       </main>
     </div>
   );
