@@ -1,51 +1,29 @@
-# IAssistente SEMEC - Protótipo ChatBot RAG
+# IAssistente SEMEC (Scott)
 
-Este projeto é o protótipo da interface frontend para o **IAssistente SEMEC**, um assistente virtual inteligente desenvolvido para a Secretaria Municipal de Economia. O design foca em uma experiência de usuário (UX) premium, moderna e intuitiva.
+Interface frontend desenvolvida para o assistente virtual da Secretaria Municipal de Economia (SEMEC), focada em oferecer um atendimento inteligente, rápido e com experiência de usuário (UX) moderna.
 
-## 🚀 Tecnologias Utilizadas
+## 🚀 Tecnologias
+- **[Next.js 16](https://nextjs.org/) & [TypeScript](https://www.typescriptlang.org/)**: Framework React moderno e código seguro.
+- **Vanilla CSS**: Design do zero, 100% customizado e responsivo.
+- **[React Markdown](https://github.com/remarkjs/react-markdown)**: Renderização nativa com suporte a formatação avançada (negrito, listas, código).
+- **[Zod](https://zod.dev/) & [Lucide React](https://lucide.dev/)**: Validações de formulário e iconografia minimalista.
 
-- **[Next.js 16](https://nextjs.org/)**: Framework React para renderização rápida e roteamento otimizado.
-- **[TypeScript](https://www.typescriptlang.org/)**: Tipagem estática para maior segurança e manutenibilidade do código.
-- **Vanilla CSS**: Sistema de design customizado para total controle estético, fugindo de padrões genéricos.
-- **[Zod](https://zod.dev/)**: Validação de esquemas e formulários com feedback em tempo real.
-- **[Lucide React](https://lucide.dev/)**: Biblioteca de ícones minimalistas e consistentes.
-- **Google Fonts (Poppins)**: Tipografia moderna para uma leitura clara e estética profissional.
+## ✨ Principais Funcionalidades
+- **Chat Interativo**: Tela pronta para sanar dúvidas instantâneas sobre ITBI, Nota Fiscal ou Imunidade.
+- **Integração com Backend de IA**: Conectado à rota `/api/v1/chat` que processa o RAG da SEMEC. O sistema se comunica recebendo arquivos JSON com a formatação Markdown que é renderizada na tela pelo front.
+- **Design Adaptativo**: Telas modais, barra lateral expansível e responsividade total em Desktop e Mobile.
 
-## ✨ Funcionalidades Configuradas
-
-- **Modal de Aviso Inicial**: Informa automaticamente ao usuário sobre a fase de testes do projeto ao carregar a página.
-- **Sistema de Login com Validação**:
-  - Validação de e-mail e força de senha utilizando **Zod**.
-  - Feedback visual de erros (mensagens em vermelho e bordas dinâmicas).
-  - Opção de navegação para retornar à tela inicial.
-- **Saudação Dinâmica**: O Scott cumprimenta o usuário com "Bom dia", "Boa tarde" ou "Boa noite" baseado no horário local.
-- **Barra Lateral Interativa (Sidebar)**: Menu colapsável para otimização de espaço, com trilhas para novas conversas e suporte.
-- **Placeholders de Desenvolvimento**: Telas informativas integradas para botões e funções que ainda serão configuradas.
-- **Animações Premium**: Transições suaves e efeitos de "fade-in" para elementos da interface.
-
-## 🛠️ Próximos Passos (Integração RAG)
-
-A estrutura atual foi pensada para facilitar a integração com um pipeline de **RAG (Retrieval-Augmented Generation)**:
-
-1.  **Conexão com LLM**: Integrar o input de chat com APIs (Gemini Pro, GPT-4) via `fetch` ou `Vercel AI SDK`.
-2.  **Base de Conhecimento (Vector DB)**: Configurar um banco de dados vetorial  (PgVector) para armazenar os documentos da SEMEC traduzidos em embeddings.
-3.  **Processamento de Contexto**: Implementar a lógica de busca semântica para que o Scott responda com base nos documentos oficiais da secretaria.
-4.  **Streaming de Respostas**: Adicionar suporte a respostas em tempo real (efeito de digitação) para melhorar a percepção de interatividade.
-
-## 🏁 Getting Started
-
-Para rodar o projeto localmente:
+## 🛠️ Como Rodar Localmente
 
 ```bash
-# Instalar dependências
+# 1. Instalar as dependências
 npm install
 
-# Rodar o servidor de desenvolvimento
+# 2. Rodar o servidor de desenvolvimento
 npm run dev
 ```
 
 Abra [http://localhost:3000](http://localhost:3000) no seu navegador para ver o resultado.
 
 ---
-
-**Desenvolvido por [SEMEC](https://semec.portovelho.ro.gov.br/)**
+**Desenvolvido por [SEMEC - Porto Velho, RO](https://semec.portovelho.ro.gov.br/)**

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import { z } from 'zod';
+import ReactMarkdown from 'react-markdown';
 
 type ViewState = 'home' | 'login' | 'dev' | 'splash';
 
@@ -97,7 +98,7 @@ export default function Home() {
           </button>
         </div>
 
-        <div className="page-footer-text" style={{ position: 'fixed', bottom: '2rem' }}>
+        <div className="page-footer-text" style={{ position: 'fixed', bottom: '2rem', left: 0, right: 0, margin: 'auto' }}>
           Developed by <a href="https://semec.portovelho.ro.gov.br/" target="_blank" rel="noopener noreferrer"><strong>SEMEC</strong></a>
         </div>
       </div>
@@ -140,27 +141,42 @@ export default function Home() {
     const loadingStartTime = Date.now();
 
     try {
-      const response = await fetch('/api/chat', {
+      // Conecta com a rota da API V1 e envia o formato esperado ({ ask: text })
+      const response = await fetch('http://10.102.3.57:3000/api/v1/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: updatedMessages }),
+        body: JSON.stringify({ ask: text }),
       });
 
       if (!response.ok) {
-        const errData = await response.json();
-        throw new Error(errData.error || 'Falha ao enviar mensagem');
+        let errData;
+        try {
+          errData = await response.json();
+        } catch (e) {
+          errData = { error: 'Erro de conexão com o servidor' };
+        }
+        throw new Error(errData.error || errData.detail || 'Falha ao enviar mensagem');
       }
 
-      const reader = response.body?.getReader();
-      const textDecoder = new TextDecoder();
       let assistantContent = '';
-      let allChunks = '';
+      const contentType = response.headers.get('content-type') || '';
 
-      // Read all stream chunks
-      while (reader) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        allChunks += textDecoder.decode(value);
+      if (contentType.includes('application/json')) {
+        const data = await response.json();
+        // Extrai a resposta da chave `resposta` retornada pela API
+        assistantContent = data.resposta || data.answer || data.response || JSON.stringify(data);
+      } else {
+        const reader = response.body?.getReader();
+        const textDecoder = new TextDecoder();
+        let allChunks = '';
+
+        // Read all stream chunks
+        while (reader) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          allChunks += textDecoder.decode(value);
+        }
+        assistantContent = allChunks;
       }
 
       // Guarantee that the typing indicator shows for at least MIN_LOADING_MS
@@ -170,7 +186,10 @@ export default function Home() {
       }
 
       setIsLoading(false);
-      assistantContent = allChunks;
+
+      if (!assistantContent) {
+        assistantContent = "Nenhuma resposta recebida.";
+      }
 
       // Simulate character-by-character streaming for visual effect
       setMessages(prev => [...prev, { role: 'assistant', content: '' }]);
@@ -265,7 +284,7 @@ export default function Home() {
           </button>
         </form>
 
-        <div className="page-footer-text" style={{ position: 'fixed', bottom: '2rem' }}>
+        <div className="page-footer-text" style={{ position: 'fixed', bottom: '2rem', left: 0, right: 0, margin: 'auto' }}>
           Developed by <a href="https://semec.portovelho.ro.gov.br/" target="_blank" rel="noopener noreferrer"><strong>SEMEC</strong></a>
         </div>
       </div>
@@ -303,7 +322,7 @@ export default function Home() {
           Voltar a tela inicial
         </button>
 
-        <div className="page-footer-text" style={{ position: 'fixed', bottom: '2rem' }}>
+        <div className="page-footer-text" style={{ position: 'fixed', bottom: '2rem', left: 0, right: 0, margin: 'auto' }}>
           Developed by <a href="https://semec.portovelho.ro.gov.br/" target="_blank" rel="noopener noreferrer"><strong>SEMEC</strong></a>
         </div>
       </div>
@@ -352,14 +371,15 @@ export default function Home() {
         <header className="header">
           <div className="header-left">
             {/* Note: I'm keeping the original header logo here but you could use scott_complet too */}
-            <div style={{ position: 'relative', width: 60, height: 60 }}>
-              <a href="https://semec.portovelho.ro.gov.br/" target="_blank" rel="noopener noreferrer">
+            <div style={{ width: 60, height: 60 }}>
+              <a href="https://semec.portovelho.ro.gov.br/" target="_blank" rel="noopener noreferrer" style={{ display: 'block', width: '100%', height: '100%', position: 'relative' }}>
                 <Image
                   src="/scott.svg"
                   alt="Scott Logo"
                   fill
                   style={{ objectFit: 'contain' }}
-                /></a>
+                />
+              </a>
             </div>
             <h1 className="logo-text">IAssistente SEMEC</h1>
           </div>
@@ -412,7 +432,9 @@ export default function Home() {
                   return (
                     <div key={index} className={`message-wrapper ${msg.role}`}>
                       <div className={`message-bubble${isLastAssistant ? ' streaming' : ''}`}>
-                        {msg.content}
+                        <ReactMarkdown>
+                          {msg.content}
+                        </ReactMarkdown>
                       </div>
                     </div>
                   );
@@ -431,6 +453,9 @@ export default function Home() {
 
           {messages.length > 0 && (
             <div className="chat-input-wrapper follow-up">
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textAlign: 'center', marginBottom: '0.5rem', marginTop: '-0.5rem' }}>
+                A IA pode cometer erros, verifique informações importantes.
+              </div>
               <div className="chat-input-box compact">
                 <textarea
                   placeholder="Pergunte algo mais..."
